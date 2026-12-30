@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LogOut, Moon, Settings, Shield, Sun, Trash2, User } from 'lucide-react';
+import { apiUrl } from '../config/api';
 
 interface ProfileSettingsPageProps {
   user: { name: string; email: string } | null;
@@ -34,7 +35,7 @@ export function ProfileSettingsPage({
     try {
       const endpoint = mode === 'register' ? '/api/auth/register' : '/api/auth/login';
       const payload = mode === 'register' ? { name, email, password } : { email, password };
-      const res = await fetch(endpoint, {
+      const res = await fetch(apiUrl(endpoint), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

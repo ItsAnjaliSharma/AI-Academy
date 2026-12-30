@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Eye, HelpCircle, Play, RotateCcw, Terminal } from 'lucide-react';
 import { CodingExercise } from '../types/academy';
+import { apiUrl } from '../config/api';
 
 interface PythonRunnerProps {
   initialCode: string;
@@ -82,7 +83,7 @@ export function PythonRunner({
       let result: { stdout: string; stderr: string; returncode: number; duration_ms?: number };
 
       try {
-        const res = await fetch('/api/execute-python', {
+        const res = await fetch(apiUrl('/api/execute-python'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code }),

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { ACADEMY_TOPICS } from './data/academyContent';
+import { apiUrl } from './config/api';
 import { PageId } from './types/academy';
 import { AcademySidebar } from './components/AcademySidebar';
 import { LandingPage } from './pages/LandingPage';
@@ -95,7 +96,7 @@ export function App() {
       return next;
     });
     if (token) {
-      fetch('/api/progress/complete-topic', {
+      fetch(apiUrl('/api/progress/complete-topic'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ topic_id: topicId }),
@@ -110,7 +111,7 @@ export function App() {
       return next;
     });
     if (token) {
-      fetch('/api/progress/complete-topic', {
+      fetch(apiUrl('/api/progress/complete-topic'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ topic_id: topicId }),
@@ -125,7 +126,7 @@ export function App() {
       return next;
     });
     if (token) {
-      fetch('/api/progress/quiz-score', {
+      fetch(apiUrl('/api/progress/quiz-score'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ quiz_id: quizId, score, total }),
@@ -140,7 +141,7 @@ export function App() {
       return next;
     });
     if (token) {
-      fetch('/api/progress/complete-project', {
+      fetch(apiUrl('/api/progress/complete-project'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ project_id: projectId }),
