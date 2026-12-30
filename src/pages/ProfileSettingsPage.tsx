@@ -47,7 +47,9 @@ export function ProfileSettingsPage({
       onAuthSuccess(data.token, data.user);
       setMsg('Signed in and synced with SQLite backend!');
     } catch {
-      setMsg('Backend offline—progress is saved locally in your browser.');
+      const fallbackName = mode === 'register' ? name.trim() : email.split('@')[0];
+      onAuthSuccess('local-session', { name: fallbackName || 'Student', email });
+      setMsg('Signed in locally (progress saved in your browser).');
     }
   };
 

@@ -9,7 +9,60 @@ interface PythonRunnerProps {
   onChallengeSolved?: () => void;
 }
 
-export function PythonRunner({ initialCode, title = 'Interactive Python Playground', exercise, onChallengeSolved }: PythonRunnerProps) {
+declare global {
+  interface Window {
+    loadPyodide?: (opts: { indexURL: string }) => Promise<{
+      runPythonAsync: (code: string) => Promise<unknown>;
+    }>;
+    __pyodideInstance?: {
+      runPythonAsync: (code: string) => Promise<unknown>;
+    };
+  }
+}
+
+async function runWithPyodide(userCode: string): Promise<{ stdout: string; stderr: string; returncode: number }> {
+  if (!window.__pyodideInstance) {
+    if (!window.loadPyodide) {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js';
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Failed to load Pyodide'));
+        document.head.appendChild(script);
+      });
+    }
+    window.__pyodideInstance = await window.loadPyodide!({
+      indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.27.2/full/',
+    });
+  }
+
+  const py = window.__pyodideInstance;
+  const wrapped = `
+import sys, io
+_out, _err = io.StringIO(), io.StringIO()
+sys.stdout, sys.stderr = _out, _err
+_rc = 0
+try:
+    exec(${JSON.stringify(userCode)}, {})
+except Exception as _e:
+    import traceback
+    traceback.print_exc(file=_err)
+    _rc = 1
+finally:
+    sys.stdout, sys.stderr = sys.__stdout__, sys.__stderr__
+(_out.getvalue(), _err.getvalue(), _rc)
+`;
+  const res = (await py.runPythonAsync(wrapped)) as { toJs: () => [string, string, number] };
+  const [stdout, stderr, returncode] = res.toJs();
+  return { stdout, stderr, returncode };
+}
+
+export function PythonRunner({
+  initialCode,
+  title = 'Interactive Python Playground',
+  exercise,
+  onChallengeSolved,
+}: PythonRunnerProps) {
   const [code, setCode] = useState(initialCode);
   const [stdout, setStdout] = useState('');
   const [stderr, setStderr] = useState('');
@@ -22,30 +75,35 @@ export function PythonRunner({ initialCode, title = 'Interactive Python Playgrou
   const runCode = async () => {
     setRunning(true);
     setStderr('');
+    const t0 = performance.now();
     try {
-      const res = await fetch('/api/execute-python', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
-      if (!res.ok) {
-        throw new Error(`Backend returned ${res.status}`);
-      }
-      const data = await res.json();
-      setStdout(data.stdout || '');
-      setStderr(data.stderr || '');
-      setDurationMs(data.duration_ms ?? null);
+      let result: { stdout: string; stderr: string; returncode: number; duration_ms?: number };
 
-      if (exercise && data.returncode === 0 && (data.stdout || '').includes(exercise.expectedContains)) {
+      try {
+        const res = await fetch('/api/execute-python', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
+        if (!res.ok) throw new Error('API unavailable');
+        result = await res.json();
+      } catch {
+        // Fallback to in-browser Pyodide (works 100% on Vercel static hosting)
+        result = await runWithPyodide(code);
+      }
+
+      setStdout(result.stdout || '');
+      setStderr(result.stderr || '');
+      setDurationMs(result.duration_ms ?? Math.round(performance.now() - t0));
+
+      if (exercise && result.returncode === 0 && (result.stdout || '').includes(exercise.expectedContains)) {
         setChallengePassed(true);
         onChallengeSolved?.();
       } else {
         setChallengePassed(false);
       }
-    } catch {
-      setStderr(
-        'Could not reach Python execution backend (/api/execute-python). Ensure FastAPI is running on port 8000.'
-      );
+    } catch (err) {
+      setStderr(err instanceof Error ? err.message : 'Failed to run Python code.');
     } finally {
       setRunning(false);
     }
@@ -101,7 +159,13 @@ export function PythonRunner({ initialCode, title = 'Interactive Python Playgrou
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-          <button type="button" className="primary-btn" style={{ padding: '8px 16px', fontSize: 13 }} onClick={runCode} disabled={running}>
+          <button
+            type="button"
+            className="primary-btn"
+            style={{ padding: '8px 16px', fontSize: 13 }}
+            onClick={runCode}
+            disabled={running}
+          >
             <Play size={14} /> {running ? 'Running...' : 'Run Python'}
           </button>
 
