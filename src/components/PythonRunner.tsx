@@ -7,6 +7,7 @@ interface PythonRunnerProps {
   title?: string;
   exercise?: CodingExercise;
   onChallengeSolved?: () => void;
+  onRunSuccess?: () => void;
 }
 
 declare global {
@@ -62,6 +63,7 @@ export function PythonRunner({
   title = 'Interactive Python Playground',
   exercise,
   onChallengeSolved,
+  onRunSuccess,
 }: PythonRunnerProps) {
   const [code, setCode] = useState(initialCode);
   const [stdout, setStdout] = useState('');
@@ -96,6 +98,9 @@ export function PythonRunner({
       setStderr(result.stderr || '');
       setDurationMs(result.duration_ms ?? Math.round(performance.now() - t0));
 
+      if (result.returncode === 0) {
+        onRunSuccess?.();
+      }
       if (exercise && result.returncode === 0 && (result.stdout || '').includes(exercise.expectedContains)) {
         setChallengePassed(true);
         onChallengeSolved?.();

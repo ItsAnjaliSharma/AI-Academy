@@ -159,6 +159,7 @@ export function TopicLessonPage({
             initialCode={topic.exercise.starterCode}
             exercise={topic.exercise}
             onChallengeSolved={() => onMarkComplete(topic.id)}
+            onRunSuccess={() => onMarkComplete(topic.id)}
           />
           {topic.playgroundId && <PlaygroundRenderer id={topic.playgroundId} />}
           {topic.visualDiagram && <AnimatedConceptDiagram key={topic.id} spec={topic.visualDiagram} />}
@@ -301,7 +302,7 @@ export function TopicLessonPage({
           )}
         </div>
 
-        {nextTopic && (
+        {nextTopic ? (
           <button
             type="button"
             className="primary-btn"
@@ -313,6 +314,15 @@ export function TopicLessonPage({
             }}
           >
             Next Lesson: {nextTopic.title} <ArrowRight size={15} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="primary-btn"
+            style={{ marginLeft: 'auto', background: 'linear-gradient(135deg, #10b981, #3b82f6)' }}
+            onClick={() => onMarkComplete(topic.id)}
+          >
+            <CheckCircle2 size={15} /> {isCompleted ? 'Lesson Completed' : 'Complete Lesson'}
           </button>
         )}
       </div>
